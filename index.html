@@ -225,7 +225,7 @@
 
   <!-- Countdown -->
   <section class="card">
-    <h2>Until I hold you again ⏳</h2>
+    <h2 id="countTitle">Until I hold you again ⏳</h2>
     <div class="countdown" id="countdown">
       <div class="unit"><div class="num" id="d">0</div><div class="lbl">Days</div></div>
       <div class="unit"><div class="num" id="h">0</div><div class="lbl">Hours</div></div>
@@ -233,7 +233,7 @@
       <div class="unit"><div class="num" id="s">0</div><div class="lbl">Seconds</div></div>
     </div>
     <div class="meet-msg" id="meetMsg">🎉 It's time! I'm finally with you! 🎉</div>
-    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
     <p class="progress-text" id="progressText"></p>
     <p class="together">I've been loving you for <b id="together">0</b> days 💞<br><span style="font-size:.85rem;opacity:.75">ever since the day we met · 9 March 2025</span></p>
   </section>
@@ -301,7 +301,7 @@
     </div>
 
     <div class="game" id="g3">
-      <p class="subtitle">Spin to win a love coupon for when we meet on 15 December 💞</p>
+      <p class="subtitle">Spin to win a love coupon for the next time we meet 💞</p>
       <div class="wheel-wrap">
         <div class="pointer">🔻</div>
         <div class="wheel" id="wheel"></div>
@@ -412,22 +412,25 @@ const CONFIG = {
 
   myCity:   "Pune",
   myTimeZone: "Asia/Kolkata",
-  herCity:  "Bangalore",
+  herCity:  "Delhi",
   herTimeZone: "Asia/Kolkata",
-  distanceKm: 840,
+  distanceKm: 1450,   // Pune to Delhi, approx. by road
 
   // Secret code to open the "After Dark" games (change it!)
   nightCode: "1212",
 
-  // When will you meet next? (YYYY-MM-DDTHH:MM:SS, your local time) — 15 Dec 2026, 7 PM
-  meetDate: "2026-12-15T19:00:00",
-  // When did you last see each other? (for the progress bar)
-  lastMetDate: "2026-09-01T18:00:00",
+  // When will you meet next? (YYYY-MM-DDTHH:MM:SS, your local time)
+  // Leave it "" while there is no date: the page counts the time since you last met.
+  // Example: "2027-01-15T19:00:00" brings the countdown back.
+  meetDate: "",
+  // When did you last see each other? — 20 Dec 2026
+  lastMetDate: "2026-12-20T00:00:00",
   // The day we met (9 March 2025) — I have loved you since then
   startDate: "2025-03-09T00:00:00",
 
   letter: `My love,<br><br>
 Every sunrise brings me one day closer to you. The miles between us are only numbers — what I feel for you has no distance at all.<br><br>
+I got to see you on 15 December, and again on 20 December. Then you left for Delhi, and I started missing you all over again.<br><br>
 Until I can hold your hand again, keep this little page as a reminder: I'm always yours. ❤<br><br>
 Forever yours`,
 
@@ -435,7 +438,7 @@ Forever yours`,
     "तुझं हसणं म्हणजे माझ्या दिवसाची सगळ्यात सुंदर सुरुवात. 🌸",
     "अंतर कितीही असलं, तरी तू नेहमी माझ्या हृदयाच्या जवळ आहेस. ❤️",
     "तुझा आवाज ऐकला की सगळा थकवा क्षणात दूर होतो. 📞",
-    "पुणे ते बंगळूरु… पण माझं मन मात्र नेहमी तुझ्याजवळच असतं. 💌",
+    "पुणे ते दिल्ली… पण माझं मन मात्र नेहमी तुझ्याजवळच असतं. 💌",
     "चंद्र एकच, आकाश एकच… आणि त्याखाली आपलं प्रेमही एकच. 🌙",
     "तू आहेस म्हणून माझं आयुष्य इतकं सुंदर आहे. ✨",
     "तुझ्यासोबत प्रत्येक स्वप्न खरं वाटायला लागतं. 💫",
@@ -443,7 +446,7 @@ Forever yours`,
     "प्रत्येक 'गुड नाईट' नंतर मी फक्त तुझ्या 'गुड मॉर्निंग'ची वाट पाहतो. ☀️",
     "तुझ्याशिवाय मी अपूर्ण आहे, आणि तुझ्यासोबत पूर्ण. 💞",
     "कितीही दूर असलीस तरी तू माझ्या प्रत्येक श्वासात आहेस. 🌹",
-    "१५ डिसेंबरची वाट पाहतोय… तुला घट्ट मिठी मारण्यासाठी. 🤗",
+    "१५ आणि २० डिसेंबरच्या भेटी अजूनही मनात आहेत… आता पुन्हा तुला घट्ट मिठी मारायची वाट पाहतोय. 🤗",
     "Because your smile fixes my worst days, even through a screen.",
     "Because you believe in us even when the distance feels heavy.",
     "Because no amount of kilometres could ever change how I feel."
@@ -534,16 +537,23 @@ function fmtTime(tz) {
 }
 
 // Countdown — recalculated from the real clock every second
-const meet = new Date(CONFIG.meetDate).getTime();
+const meet = CONFIG.meetDate ? new Date(CONFIG.meetDate).getTime() : null; // null = no date yet
 const last = new Date(CONFIG.lastMetDate).getTime();
 const start = new Date(CONFIG.startDate).getTime();
+if (meet === null) {
+  $("countTitle").textContent = "Since I last saw you 🥺";
+  $("progress").style.display = "none";
+  $("progressText").textContent = "Missing you since " +
+    new Date(last).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + " · until our next date 💞";
+}
 const pad = n => String(n).padStart(2, "0");
 
 function tick() {
   const now = Date.now();
-  const diff = meet - now;
+  // With a date: time left. Without one: time since we last met.
+  const diff = meet === null ? Math.max(0, now - last) : meet - now;
 
-  if (diff <= 0) {
+  if (meet !== null && diff <= 0) {
     $("countdown").style.display = "none";
     $("meetMsg").style.display = "block";
     $("bar").style.width = "100%";
@@ -553,9 +563,11 @@ function tick() {
     $("h").textContent = pad(Math.floor(diff / 3600000) % 24);
     $("m").textContent = pad(Math.floor(diff / 60000) % 60);
     $("s").textContent = pad(Math.floor(diff / 1000) % 60);
-    const pct = Math.min(100, Math.max(0, (now - last) / (meet - last) * 100));
-    $("bar").style.width = pct.toFixed(1) + "%";
-    $("progressText").textContent = `${pct.toFixed(1)}% of the wait is already behind us`;
+    if (meet !== null) {
+      const pct = Math.min(100, Math.max(0, (now - last) / (meet - last) * 100));
+      $("bar").style.width = pct.toFixed(1) + "%";
+      $("progressText").textContent = `${pct.toFixed(1)}% of the wait is already behind us`;
+    }
   }
   $("together").textContent = Math.max(0, Math.floor((now - start) / 86400000)).toLocaleString();
   $("myTime").textContent = fmtTime(CONFIG.myTimeZone);
@@ -739,7 +751,7 @@ function renderCoupons() {
   if (!list.length) { $("coupons").innerHTML = ""; return; }
   const counts = {};
   list.forEach(c => counts[c] = (counts[c] || 0) + 1);
-  $("coupons").innerHTML = `<div style="width:100%;font-size:.85rem;opacity:.8">🎟 Your coupons for 15 December:</div>` +
+  $("coupons").innerHTML = `<div style="width:100%;font-size:.85rem;opacity:.8">🎟 Your coupons for our next meeting:</div>` +
     Object.entries(counts).map(([c, n]) => `<span class="coupon">${c}${n > 1 ? " ×" + n : ""}</span>`).join("");
 }
 renderCoupons();
